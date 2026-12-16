@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#05080d" />
+  <title>URBAN RUNNER — Night City</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { color-scheme: dark; --cyan:#69e7f2; --muted:#8d9aa8; }
+    * { box-sizing:border-box }
+    html,body,#app { margin:0;width:100%;height:100%;overflow:hidden;background:#05080d }
+    body { font-family:"DM Sans",sans-serif;color:#f4f7fa; }
+    canvas { display:block; width:100%;height:100%;outline:none; }
+    #game { position:fixed;inset:0; }
+    #vignette { position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,transparent 35%,rgba(0,0,0,.28) 100%),linear-gradient(180deg,rgba(1,5,10,.24),transparent 28%,transparent 72%,rgba(1,4,8,.42)); }
+    #topbar { position:fixed;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:24px 30px;pointer-events:none; }
+    .brand { font:800 20px "Barlow Condensed",sans-serif;letter-spacing:.16em;text-transform:uppercase;text-shadow:0 2px 18px #000; }
+    .brand span { color:var(--cyan) }
+    .top-right { display:flex;gap:22px;align-items:center;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#c6d0d9; }
+    .live { display:flex;align-items:center;gap:8px; }
+    .live:before { content:"";width:6px;height:6px;border-radius:50%;background:#7bf0c2;box-shadow:0 0 12px #7bf0c2; }
+    #hud { position:fixed;left:30px;bottom:28px;display:flex;gap:22px;align-items:end;pointer-events:none; }
+    .hud-block { border-left:1px solid rgba(255,255,255,.22);padding-left:12px; }
+    .hud-label { color:#92a1af;font-size:9px;letter-spacing:.2em;text-transform:uppercase;margin-bottom:5px; }
+    .hud-value { font:700 24px "Barlow Condensed",sans-serif;letter-spacing:.04em; }
+    #controls { position:fixed;right:30px;bottom:28px;text-align:right;color:#b7c2cc;font-size:10px;line-height:1.9;letter-spacing:.08em;text-transform:uppercase;pointer-events:none; }
+    kbd { display:inline-block;border:1px solid rgba(255,255,255,.3);border-bottom-width:2px;border-radius:4px;padding:0 6px;min-width:22px;text-align:center;color:#fff;font:600 10px "DM Sans",sans-serif;margin-left:3px; }
+    #crosshair { position:fixed;left:50%;top:50%;width:5px;height:5px;border:1px solid rgba(255,255,255,.55);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;opacity:.55; }
+    #prompt { position:fixed;left:50%;bottom:16%;transform:translateX(-50%);padding:10px 15px;border:1px solid rgba(105,231,242,.35);background:rgba(4,12,18,.78);backdrop-filter:blur(12px);font-size:10px;letter-spacing:.14em;text-transform:uppercase;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap; }
+    #prompt strong { color:var(--cyan);margin-right:8px; }
+    #intro { position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(90deg,rgba(2,7,13,.84),rgba(2,7,13,.24)),linear-gradient(0deg,rgba(2,7,13,.6),transparent 55%);z-index:5;transition:opacity .8s,visibility .8s; }
+    #intro.hidden { opacity:0;visibility:hidden;pointer-events:none; }
+    .intro-card { width:min(680px,calc(100% - 48px));margin-left:min(8vw,120px); }
+    .eyebrow { color:var(--cyan);font-size:10px;letter-spacing:.28em;text-transform:uppercase;margin-bottom:18px; }
+    h1 { font:900 clamp(62px,10vw,126px)/.78 "Barlow Condensed",sans-serif;letter-spacing:-.035em;text-transform:uppercase;margin:0 0 26px;text-shadow:0 8px 38px rgba(0,0,0,.45); }
+    h1 span { color:var(--cyan);display:block; }
+    .intro-copy { color:#c0cbd4;max-width:390px;font-size:13px;line-height:1.8;margin:0 0 30px; }
+    #enter { border:0;background:var(--cyan);color:#061116;padding:15px 24px;font:800 12px "DM Sans",sans-serif;letter-spacing:.18em;text-transform:uppercase;cursor:pointer;transition:transform .2s,background .2s; }
+    #enter:hover { transform:translateY(-2px);background:#b0f7fb; }
+    .intro-foot { margin-top:28px;color:#84919c;font-size:9px;letter-spacing:.16em;text-transform:uppercase; }
+    #notice { position:fixed;top:82px;left:50%;transform:translateX(-50%);max-width:min(440px,90vw);padding:13px 18px;background:rgba(4,12,18,.9);border:1px solid rgba(105,231,242,.3);backdrop-filter:blur(14px);font-size:12px;line-height:1.6;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center; }
+    #notice.show { opacity:1; }
+    #mobile { display:none;position:fixed;left:18px;bottom:18px;gap:8px;z-index:3; }
+    #mobile button { width:46px;height:46px;border:1px solid #ffffff55;background:#07121dbb;color:white;border-radius:50%;font-size:17px;backdrop-filter:blur(8px);touch-action:none; }
+    #mobile .stack { display:flex;flex-direction:column;gap:8px; }
+    @media(max-width:700px) {
+      #topbar { padding:17px 18px; } .top-right { gap:10px;font-size:8px; }
+      #hud { left:18px;bottom:18px;gap:12px; } .hud-value { font-size:20px; }
+      #controls { display:none; } #mobile { display:flex; }
+      .intro-card { margin:0; } .intro-copy { max-width:320px; }
+      #crosshair { display:none; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div id="game"></div><div id="vignette"></div>
+  <div id="topbar"><div class="brand">URBAN<span> / </span>RUNNER</div><div class="top-right"><div class="live">NIGHT SESSION</div><div id="clock">23:48:09</div></div></div>
+  <div id="hud">
+    <div class="hud-block"><div class="hud-label">Distance</div><div class="hud-value"><span id="distance">000</span><small style="font:500 10px 'DM Sans';color:#91a0ac"> M</small></div></div>
+    <div class="hud-block"><div class="hud-label">Pace</div><div class="hud-value" id="pace">0.0 <small style="font:500 10px 'DM Sans';color:#91a0ac">M/S</small></div></div>
+    <div class="hud-block"><div class="hud-label">District</div><div class="hud-value" style="font-size:19px">DOWNTOWN</div></div>
+  </div>
+  <div id="controls"><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> MOVE</div><div><kbd>SHIFT</kbd> SPRINT &nbsp; <kbd>SPACE</kbd> JUMP</div><div><kbd>E</kbd> INTERACT &nbsp; MOUSE LOOK</div></div>
+  <div id="crosshair"></div><div id="prompt"><strong>E</strong><span id="prompt-text">Explore</span></div>
+  <div id="notice"></div>
+  <div id="mobile">
+    <div class="stack"><button data-key="w">▲</button><div style="display:flex;gap:8px"><button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button></div></div>
+    <div class="stack"><button data-key=" " style="font-size:11px">JUMP</button><button data-key="shift" style="font-size:10px">RUN</button></div>
+  </div>
+  <div id="intro"><div class="intro-card"><div class="eyebrow">A city after dark · An open world prototype</div><h1>OWN THE <span>NIGHT.</span></h1><p class="intro-copy">The city is yours. Find your pace, take the long way home and see what waits beyond the next intersection.</p><button id="enter">Enter the city&nbsp; ↗</button><div class="intro-foot">WASD to move · Shift to sprint · Space to jump</div></div></div>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
